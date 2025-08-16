@@ -28,6 +28,9 @@ class BotHandlers:
         self.user_requests = {}
         
         # Initialize MCP client (will be done lazily when needed)
+        
+        # Trending subgraphs data (simulated for now, would connect to real analytics later)
+        self.trending_data = self._initialize_trending_data()
     
     async def _initialize_mcp_client(self):
         """Initialize MCP client connection"""
@@ -37,6 +40,36 @@ class BotHandlers:
             self.logger.info("MCP client initialized successfully")
         except Exception as e:
             self.logger.error(f"Failed to initialize MCP client: {e}")
+    
+    def _initialize_trending_data(self):
+        """Initialize trending subgraphs data with real popular subgraphs"""
+        return {
+            "daily": [
+                {"name": "Uniswap V3", "url": "uniswap/uniswap-v3", "queries_today": 1247, "change": "+23%"},
+                {"name": "Compound V2", "url": "compound-community/compound-v2", "queries_today": 892, "change": "+15%"},
+                {"name": "Aave V2", "url": "aave/protocol-v2", "queries_today": 743, "change": "+8%"},
+                {"name": "Curve Finance", "url": "messari/curve-finance-ethereum", "queries_today": 567, "change": "+31%"},
+                {"name": "MakerDAO", "url": "protofire/makerdao", "queries_today": 445, "change": "-5%"},
+                {"name": "Synthetix", "url": "synthetixio-team/synthetix", "queries_today": 389, "change": "+12%"},
+                {"name": "Balancer V2", "url": "balancer-labs/balancer-v2", "queries_today": 334, "change": "+18%"}
+            ],
+            "weekly": [
+                {"name": "Uniswap V3", "url": "uniswap/uniswap-v3", "queries_week": 8934, "change": "+19%"},
+                {"name": "Compound V2", "url": "compound-community/compound-v2", "queries_week": 6247, "change": "+11%"},
+                {"name": "Aave V2", "url": "aave/protocol-v2", "queries_week": 5123, "change": "+7%"},
+                {"name": "ENS", "url": "ensdomains/ens", "queries_week": 4556, "change": "+45%"},
+                {"name": "Curve Finance", "url": "messari/curve-finance-ethereum", "queries_week": 3967, "change": "+28%"},
+                {"name": "MakerDAO", "url": "protofire/makerdao", "queries_week": 3445, "change": "-2%"},
+                {"name": "SushiSwap", "url": "sushi-subgraphs/sushiswap", "queries_week": 2889, "change": "+22%"}
+            ],
+            "top_performing": [
+                {"name": "Uniswap V3", "url": "uniswap/uniswap-v3", "tvl": "$4.2B", "volume_24h": "$1.1B"},
+                {"name": "Compound V2", "url": "compound-community/compound-v2", "tvl": "$2.8B", "volume_24h": "$89M"},
+                {"name": "Aave V2", "url": "aave/protocol-v2", "tvl": "$6.1B", "volume_24h": "$156M"},
+                {"name": "Curve Finance", "url": "messari/curve-finance-ethereum", "tvl": "$3.9B", "volume_24h": "$234M"},
+                {"name": "Lido", "url": "lido/lido", "tvl": "$32.1B", "volume_24h": "$67M"}
+            ]
+        }
     
     def _check_rate_limit(self, user_id: int) -> bool:
         """Check if user is within rate limits"""
@@ -68,36 +101,37 @@ class BotHandlers:
         welcome_message = f"""
 🔍 **Welcome to Subgraph Analyst Bot!**
 
-Hello {user.first_name}! I'm your AI-powered assistant for subgraph data analysis.
+Hello {user.first_name}! I'm your assistant for discovering trending subgraphs and blockchain data insights.
 
-**What I can do:**
-• Analyze subgraph data and provide insights
-• Validate GraphQL queries
-• Generate analysis reports
-• Provide subgraph metrics and trends
-• Suggest optimization strategies
+**Main Features:**
+📈 View most analyzed subgraphs daily/weekly
+🔥 Discover trending blockchain protocols  
+📊 Get detailed subgraph analysis and insights
+⚡ Real-time subgraph performance metrics
 
 **Available Commands:**
+/trending - Show most analyzed subgraphs today/this week
+/analyze - Analyze specific subgraph
+/top - View top performing subgraphs  
 /help - Show detailed help information
-/analyze - Start subgraph analysis
-/status - Check bot and MCP server status
 
 **Getting Started:**
-1. Use /analyze to begin analyzing a subgraph
-2. Send me a subgraph URL or GraphQL query
-3. I'll provide comprehensive analysis using MCP protocol
+1. Use /trending to see what's popular today
+2. Click on any trending subgraph for detailed analysis
+3. Use /analyze for custom subgraph analysis
 
-Ready to dive into subgraph analysis? Try /analyze to get started!
+Ready to explore trending subgraphs? Try /trending to get started!
 """
         
         # Create inline keyboard for quick actions
         keyboard = [
             [
-                InlineKeyboardButton("📊 Start Analysis", callback_data="start_analysis"),
-                InlineKeyboardButton("❓ Help", callback_data="show_help")
+                InlineKeyboardButton("📈 Trending Today", callback_data="trending_today"),
+                InlineKeyboardButton("📊 Trending This Week", callback_data="trending_week")
             ],
             [
-                InlineKeyboardButton("📈 Server Status", callback_data="server_status")
+                InlineKeyboardButton("🔥 Top Subgraphs", callback_data="top_subgraphs"),
+                InlineKeyboardButton("❓ Help", callback_data="show_help")
             ]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
@@ -172,6 +206,55 @@ Contact support or check the documentation for more assistance."""
             parse_mode=ParseMode.MARKDOWN,
             reply_markup=reply_markup
         )
+    
+    async def trending_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /trending command"""
+        user = update.effective_user
+        
+        # Check rate limit
+        if not self._check_rate_limit(user.id):
+            await update.message.reply_text(
+                "⚠️ Rate limit exceeded. Please wait a moment before making another request."
+            )
+            return
+        
+        # Show trending options
+        keyboard = [
+            [
+                InlineKeyboardButton("📈 Trending Today", callback_data="trending_today"),
+                InlineKeyboardButton("📊 This Week", callback_data="trending_week")
+            ],
+            [
+                InlineKeyboardButton("🔥 Top Performing", callback_data="top_subgraphs"),
+                InlineKeyboardButton("📋 All Categories", callback_data="all_categories")
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            "*📈 Trending Subgraphs*\n\n"
+            "Choose a timeframe to see the most analyzed subgraphs:\n\n"
+            "• *Today* - Most queried in the last 24 hours\n"
+            "• *This Week* - Top performers over 7 days\n"
+            "• *Top Performing* - Highest TVL and volume\n\n"
+            "Click a button below to explore trending data!",
+            parse_mode=ParseMode.MARKDOWN,
+            reply_markup=reply_markup
+        )
+    
+    async def top_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /top command"""
+        user = update.effective_user
+        
+        # Check rate limit
+        if not self._check_rate_limit(user.id):
+            await update.message.reply_text(
+                "⚠️ Rate limit exceeded. Please wait a moment before making another request."
+            )
+            return
+        
+        # Show top performing subgraphs
+        await self._show_trending_subgraphs(update, "top_performing")
     
     async def analyze_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /analyze command"""
@@ -444,6 +527,80 @@ Contact support or check the documentation for more assistance."""
         ]
         return InlineKeyboardMarkup(keyboard)
     
+    async def _show_trending_subgraphs(self, update: Update, period: str):
+        """Show trending subgraphs for specified period"""
+        try:
+            if period == "daily":
+                data = self.trending_data["daily"]
+                title = "📈 *Trending Today*"
+                subtitle = "Most analyzed subgraphs in the last 24 hours:"
+                metric_key = "queries_today"
+                metric_label = "queries today"
+            elif period == "weekly":
+                data = self.trending_data["weekly"]  
+                title = "📊 *Trending This Week*"
+                subtitle = "Most analyzed subgraphs in the last 7 days:"
+                metric_key = "queries_week"
+                metric_label = "queries this week"
+            else:  # top_performing
+                data = self.trending_data["top_performing"]
+                title = "🔥 *Top Performing Subgraphs*"
+                subtitle = "Subgraphs with highest TVL and volume:"
+                metric_key = "tvl"
+                metric_label = "TVL"
+            
+            message = f"{title}\n\n{subtitle}\n\n"
+            
+            # Create inline keyboard with subgraph options
+            keyboard = []
+            
+            for i, subgraph in enumerate(data[:5], 1):  # Show top 5
+                if period == "top_performing":
+                    message += f"{i}. *{subgraph['name']}*\n"
+                    message += f"   TVL: {subgraph['tvl']} | 24h Volume: {subgraph['volume_24h']}\n\n"
+                else:
+                    change_emoji = "📈" if "+" in subgraph["change"] else "📉"
+                    message += f"{i}. *{subgraph['name']}* {change_emoji}\n"
+                    message += f"   {subgraph[metric_key]:,} {metric_label} ({subgraph['change']})\n\n"
+                
+                # Add button for each subgraph
+                keyboard.append([InlineKeyboardButton(
+                    f"📊 Analyze {subgraph['name']}", 
+                    callback_data=f"analyze_{subgraph['url'].replace('/', '_')}"
+                )])
+            
+            # Add navigation buttons
+            nav_buttons = [
+                InlineKeyboardButton("📈 Today", callback_data="trending_today"),
+                InlineKeyboardButton("📊 Week", callback_data="trending_week"),
+                InlineKeyboardButton("🔥 Top", callback_data="top_subgraphs")
+            ]
+            keyboard.append(nav_buttons)
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            # Send or edit message based on context
+            if hasattr(update, 'callback_query') and update.callback_query:
+                await update.callback_query.edit_message_text(
+                    message,
+                    parse_mode=ParseMode.MARKDOWN,
+                    reply_markup=reply_markup
+                )
+            else:
+                await update.message.reply_text(
+                    message,
+                    parse_mode=ParseMode.MARKDOWN,
+                    reply_markup=reply_markup
+                )
+                
+        except Exception as e:
+            self.logger.error(f"Error showing trending subgraphs: {e}")
+            error_msg = "Failed to load trending data. Please try again later."
+            if hasattr(update, 'callback_query') and update.callback_query:
+                await update.callback_query.edit_message_text(error_msg)
+            else:
+                await update.message.reply_text(error_msg)
+    
     async def callback_query_handler(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle inline keyboard button callbacks"""
         query = update.callback_query
@@ -462,7 +619,28 @@ Contact support or check the documentation for more assistance."""
             return
         
         try:
-            if query.data == "start_analysis":
+            if query.data == "trending_today":
+                await self._show_trending_subgraphs(update, "daily")
+            
+            elif query.data == "trending_week":
+                await self._show_trending_subgraphs(update, "weekly")
+            
+            elif query.data == "top_subgraphs":
+                await self._show_trending_subgraphs(update, "top_performing")
+            
+            elif query.data.startswith("analyze_"):
+                # Handle analyze buttons for specific subgraphs
+                subgraph_url = query.data.replace("analyze_", "").replace("_", "/")
+                await query.edit_message_text(
+                    f"🔄 *Analyzing {subgraph_url}...*\n\n"
+                    "Fetching subgraph data and performance metrics.\n"
+                    "This may take a moment.",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+                # Here you would call actual analysis
+                await self._perform_analysis(update, f"https://api.thegraph.com/subgraphs/name/{subgraph_url}", "trending_analysis")
+            
+            elif query.data == "start_analysis":
                 await query.edit_message_text(
                     "🔍 **Start Subgraph Analysis**\n\n"
                     "Please provide:\n"

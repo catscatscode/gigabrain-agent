@@ -40,6 +40,8 @@ def main():
         # Register command handlers
         application.add_handler(CommandHandler("start", handlers.start_command))
         application.add_handler(CommandHandler("help", handlers.help_command))
+        application.add_handler(CommandHandler("trending", handlers.trending_command))
+        application.add_handler(CommandHandler("top", handlers.top_command))
         application.add_handler(CommandHandler("analyze", handlers.analyze_command))
         application.add_handler(CommandHandler("status", handlers.status_command))
         
