@@ -447,3 +447,145 @@ Contact support or check the documentation for more assistance.
             ]
         ]
         return InlineKeyboardMarkup(keyboard)
+    
+    async def callback_query_handler(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle inline keyboard button callbacks"""
+        query = update.callback_query
+        user = update.effective_user
+        
+        # Acknowledge the callback query
+        await query.answer()
+        
+        self.logger.info(f"Callback query from user {user.id}: {query.data}")
+        
+        # Check rate limit
+        if not self._check_rate_limit(user.id):
+            await query.edit_message_text(
+                "⚠️ Rate limit exceeded. Please wait a moment before making another request."
+            )
+            return
+        
+        try:
+            if query.data == "start_analysis":
+                await query.edit_message_text(
+                    "🔍 **Start Subgraph Analysis**\n\n"
+                    "Please provide:\n"
+                    "• Subgraph URL (e.g., https://api.thegraph.com/subgraphs/name/uniswap/uniswap-v3)\n"
+                    "• GraphQL query (e.g., { pools(first: 5) { id } })\n"
+                    "• Or use `/analyze [subgraph-name]`",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "show_help":
+                # Reuse the help command logic
+                await self.help_command(update, context)
+            
+            elif query.data == "server_status" or query.data == "refresh_status":
+                # Reuse the status command logic
+                await self.status_command(update, context)
+            
+            elif query.data == "analyze_general":
+                await query.edit_message_text(
+                    "📊 **General Analysis**\n\n"
+                    "Please provide a subgraph URL or name for general analysis.\n"
+                    "Example: `uniswap-v3` or full URL",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "analyze_performance":
+                await query.edit_message_text(
+                    "📈 **Performance Analysis**\n\n"
+                    "Please provide a subgraph URL for performance metrics analysis.\n"
+                    "I'll analyze indexing speed, query performance, and sync status.",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "analyze_validation":
+                await query.edit_message_text(
+                    "🔍 **Query Validation**\n\n"
+                    "Please provide a GraphQL query to validate.\n"
+                    "Format: `{ entities(first: 10) { id, field } }`",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "analyze_entities":
+                await query.edit_message_text(
+                    "📋 **Entity Analysis**\n\n"
+                    "Please specify:\n"
+                    "• Subgraph URL and entity name\n"
+                    "• Or provide a GraphQL query for specific entities",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "get_suggestions":
+                await query.edit_message_text(
+                    "💡 **Analysis Suggestions**\n\n"
+                    "Popular subgraphs to analyze:\n"
+                    "• `uniswap-v3` - DEX trading data\n"
+                    "• `compound-v2` - Lending protocol\n"
+                    "• `aave-v2` - DeFi lending\n"
+                    "• `synthetix` - Synthetic assets\n\n"
+                    "Use `/analyze [name]` to start!",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "quick_analysis":
+                await query.edit_message_text(
+                    "⚡ **Quick Analysis**\n\n"
+                    "Send me any of these:\n"
+                    "1. Subgraph name: `uniswap-v3`\n"
+                    "2. Full URL: `https://api.thegraph.com/subgraphs/name/...`\n"
+                    "3. GraphQL query: `{ pools { id } }`\n\n"
+                    "I'll analyze it immediately!",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "show_examples":
+                await query.edit_message_text(
+                    "📖 **Usage Examples**\n\n"
+                    "**Commands:**\n"
+                    "`/analyze uniswap-v3`\n"
+                    "`/status`\n\n"
+                    "**URLs:**\n"
+                    "`https://api.thegraph.com/subgraphs/name/uniswap/uniswap-v3`\n\n"
+                    "**Queries:**\n"
+                    "`{ pools(first: 5) { id, token0 { symbol }, token1 { symbol } } }`\n\n"
+                    "Try any of these!",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "deep_analysis":
+                await query.edit_message_text(
+                    "🔍 **Deep Analysis**\n\n"
+                    "This feature provides comprehensive analysis including:\n"
+                    "• Historical trends\n"
+                    "• Performance bottlenecks\n"
+                    "• Optimization recommendations\n\n"
+                    "Please provide the subgraph URL for deep analysis.",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            elif query.data == "more_metrics":
+                await query.edit_message_text(
+                    "📈 **Additional Metrics**\n\n"
+                    "Available metrics:\n"
+                    "• Query response times\n"
+                    "• Indexing lag\n"
+                    "• Entity count growth\n"
+                    "• Error rates\n\n"
+                    "Provide a subgraph URL to get detailed metrics.",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+            
+            else:
+                await query.edit_message_text(
+                    "🤔 Unknown action. Please try again or use /help for assistance.",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+                
+        except Exception as e:
+            self.logger.error(f"Callback query handler error: {e}")
+            await query.edit_message_text(
+                "❌ An error occurred. Please try again or use /help for assistance.",
+                parse_mode=ParseMode.MARKDOWN
+            )

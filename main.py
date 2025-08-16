@@ -8,7 +8,7 @@ import asyncio
 import logging
 import os
 from dotenv import load_dotenv
-from telegram.ext import Application, CommandHandler, MessageHandler, filters
+from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters
 from bot.handlers import BotHandlers
 from bot.config import BotConfig
 from utils.logger import setup_logger
@@ -48,6 +48,9 @@ def main():
             filters.TEXT & ~filters.COMMAND, 
             handlers.handle_message
         ))
+        
+        # Register callback query handler for inline keyboard buttons
+        application.add_handler(CallbackQueryHandler(handlers.callback_query_handler))
         
         # Error handler
         application.add_error_handler(handlers.error_handler)
