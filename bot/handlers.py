@@ -110,58 +110,54 @@ Ready to dive into subgraph analysis? Try /analyze to get started!
     
     async def help_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /help command"""
-        help_message = """
-🔍 **Subgraph Analyst Bot - Help Guide**
+        help_message = f"""🔍 *Subgraph Analyst Bot - Help Guide*
 
-**Available Commands:**
+*Available Commands:*
 
-🚀 **/start** - Welcome message and quick start guide
-❓ **/help** - Show this help information
-📊 **/analyze** - Start interactive subgraph analysis
-📈 **/status** - Check bot and MCP server status
+🚀 /start - Welcome message and quick start guide
+❓ /help - Show this help information  
+📊 /analyze - Start interactive subgraph analysis
+📈 /status - Check bot and MCP server status
 
-**How to Use:**
+*How to Use:*
 
-**1. Subgraph Analysis:**
-- Use `/analyze` command or send a subgraph URL
+*1. Subgraph Analysis:*
+- Use /analyze command or send a subgraph URL
 - Supported formats:
-  • `https://api.thegraph.com/subgraphs/name/[protocol]/[subgraph]`
+  • Full subgraph URLs
   • Direct GraphQL queries
   • Entity names for analysis
 
-**2. Query Types:**
-- **General Analysis**: Overview of subgraph data
-- **Performance Metrics**: Indexing and query performance
-- **Trend Analysis**: Historical data patterns
-- **Entity Analysis**: Specific entity insights
+*2. Query Types:*
+- General Analysis: Overview of subgraph data
+- Performance Metrics: Indexing and query performance
+- Trend Analysis: Historical data patterns
+- Entity Analysis: Specific entity insights
 
-**3. Analysis Features:**
+*3. Analysis Features:*
 - 📊 Comprehensive data insights
 - 📈 Performance metrics
 - 🔍 Query optimization suggestions
 - 📋 Detailed reporting
 - ⚡ Real-time validation
 
-**4. Rate Limits:**
+*4. Rate Limits:*
 - Maximum {self.config.rate_limit_per_user} requests per minute
 - Analysis cache for faster responses
 - Priority support for complex queries
 
-**5. Supported Protocols:**
+*5. Supported Protocols:*
 - The Graph Protocol subgraphs
 - Custom GraphQL endpoints
 - MCP-enhanced analysis
 
-**Examples:**
-```
+*Examples:*
 /analyze uniswap-v3
-/analyze https://api.thegraph.com/subgraphs/name/uniswap/uniswap-v3
-Query: { pools(first: 10) { id, token0 { symbol } } }
-```
+Send: https://api.thegraph.com/subgraphs/name/uniswap/uniswap-v3
+Query: {{ pools(first: 10) {{ id }} }}
 
-**Need Help?**
-Contact support or check the documentation for more assistance.
-"""
+*Need Help?*
+Contact support or check the documentation for more assistance."""
         
         keyboard = [
             [
