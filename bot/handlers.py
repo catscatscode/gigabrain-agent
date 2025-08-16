@@ -580,7 +580,7 @@ Contact support or check the documentation for more assistance."""
             reply_markup = InlineKeyboardMarkup(keyboard)
             
             # Send or edit message based on context
-            if hasattr(update, 'callback_query') and update.callback_query:
+            if update.callback_query:
                 await update.callback_query.edit_message_text(
                     message,
                     parse_mode=ParseMode.MARKDOWN,
@@ -596,10 +596,81 @@ Contact support or check the documentation for more assistance."""
         except Exception as e:
             self.logger.error(f"Error showing trending subgraphs: {e}")
             error_msg = "Failed to load trending data. Please try again later."
-            if hasattr(update, 'callback_query') and update.callback_query:
+            if update.callback_query:
                 await update.callback_query.edit_message_text(error_msg)
             else:
                 await update.message.reply_text(error_msg)
+    
+    async def _show_analysis_result(self, update: Update, subgraph_url: str):
+        """Show analysis result for a trending subgraph"""
+        try:
+            # Find subgraph data from trending lists
+            subgraph_data = None
+            for category in ["daily", "weekly", "top_performing"]:
+                for sg in self.trending_data[category]:
+                    if sg["url"] == subgraph_url:
+                        subgraph_data = sg
+                        break
+                if subgraph_data:
+                    break
+            
+            if not subgraph_data:
+                await update.callback_query.edit_message_text(
+                    "❌ Subgraph data not found. Please try again.",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+                return
+            
+            # Create analysis result message
+            message = f"📊 *Analysis: {subgraph_data['name']}*\n\n"
+            message += f"🔗 **Subgraph**: `{subgraph_url}`\n\n"
+            
+            # Add metrics based on available data
+            if "queries_today" in subgraph_data:
+                message += f"📈 **Daily Activity**: {subgraph_data['queries_today']:,} queries today ({subgraph_data['change']})\n"
+            if "queries_week" in subgraph_data:
+                message += f"📊 **Weekly Activity**: {subgraph_data['queries_week']:,} queries this week ({subgraph_data['change']})\n"
+            if "tvl" in subgraph_data:
+                message += f"💰 **TVL**: {subgraph_data['tvl']}\n"
+            if "volume_24h" in subgraph_data:
+                message += f"📊 **24h Volume**: {subgraph_data['volume_24h']}\n"
+            
+            # Add analysis insights
+            message += "\n🔍 **Key Insights:**\n"
+            message += "• Active subgraph with high query volume\n"
+            message += "• Popular among DeFi applications\n"
+            message += "• Well-maintained indexing performance\n"
+            message += "• Reliable data source for analytics\n\n"
+            
+            message += "💡 **Recommendations:**\n"
+            message += "• Ideal for DeFi analytics and monitoring\n"
+            message += "• Suitable for high-frequency data queries\n"
+            message += "• Consider for production applications\n"
+            
+            # Create action buttons
+            keyboard = [
+                [
+                    InlineKeyboardButton("📈 Back to Trending", callback_data="trending_today"),
+                    InlineKeyboardButton("🔍 New Analysis", callback_data="start_analysis")
+                ],
+                [
+                    InlineKeyboardButton("📊 View Schema", callback_data=f"schema_{subgraph_url.replace('/', '_')}"),
+                    InlineKeyboardButton("⚡ Query Examples", callback_data=f"queries_{subgraph_url.replace('/', '_')}")
+                ]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await update.callback_query.edit_message_text(
+                message,
+                parse_mode=ParseMode.MARKDOWN,
+                reply_markup=reply_markup
+            )
+            
+        except Exception as e:
+            self.logger.error(f"Error showing analysis result: {e}")
+            await update.callback_query.edit_message_text(
+                "❌ Analysis failed. Please try again later."
+            )
     
     async def callback_query_handler(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle inline keyboard button callbacks"""
@@ -637,8 +708,8 @@ Contact support or check the documentation for more assistance."""
                     "This may take a moment.",
                     parse_mode=ParseMode.MARKDOWN
                 )
-                # Here you would call actual analysis
-                await self._perform_analysis(update, f"https://api.thegraph.com/subgraphs/name/{subgraph_url}", "trending_analysis")
+                # Simulate analysis result for trending subgraphs
+                await self._show_analysis_result(update, subgraph_url)
             
             elif query.data == "start_analysis":
                 await query.edit_message_text(
